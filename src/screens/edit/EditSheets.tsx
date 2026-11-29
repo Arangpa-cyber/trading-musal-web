@@ -220,7 +220,9 @@ function EditBuy({ record, onClose }: { record: Buy; onClose: () => void }) {
   if (lotSell && TradePosition.lotBoughtAfter(lotSell.date, [{ date }])) reasons.push(`이 매수를 판 매도일(${fixedDateText(lotSell.date)})보다 늦은 날짜로 바꿀 수 없어요`)
   const e = parseNum(entry)
   const s = parseNum(stop)
-  if (e !== null && s !== null && e > 0 && s > 0 && s >= e) reasons.push('손절가가 목표 매수가보다 낮아야 해요')
+  // 두 값을 고칠 때만 — 이미 저장된 확보 손절가(손절가 ≥ 목표가) 때문에 날짜 같은 다른 칸 수정이 막히면 안 된다.
+  const priceEdited = base.changed('entry', entry) || base.changed('stop', stop)
+  if (priceEdited && e !== null && s !== null && e > 0 && s > 0 && s >= e) reasons.push('손절가가 목표 매수가보다 낮아야 해요')
 
   function save(): Changes {
     const next: Buy = { ...record, date, buyReason, assetName: assetName.trim() }
