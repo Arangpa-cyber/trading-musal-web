@@ -2,10 +2,11 @@
 // 그래프는 "총자산 | 누적손익" 한 번에 하나(두 값을 한 축에 그리면 크기 차이로 납작해져서 예전에 실패한 방식).
 // - 총자산: 총자산 실선 + 순입금액 점선 + 둘 사이 간격 색칠(이익 연빨강/손실 연파랑) + 입금 ▲ · 출금 ▼.
 // - 누적손익: 누적손익 선 + 0 기준 위아래 색칠 + 거래 완결 수익 ▲ / 손실 ▼ + 최고점 ★ + "최고점 대비" 한 줄.
+// 격자 = 매달 1일 세로선 + 기준선(총자산 = 시작점, 누적손익 = 0)에서 같은 간격의 가로선(chartTicks.ts).
 // 기간 = 연도별 페이지 하나(2026-11-14 — 3개월·6개월·1년·전체 칩은 없앴다), 계단형 선(이벤트 사이에 허구의 변화를 그리지 않는다). 블라인드면 Y축이 %.
 import { ChevronLeft, ChevronRight, LineChart as LineIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import { fixedDateText, pointAssets, type AssetTimelinePoint } from '../../core'
 import { useJournal } from '../../state/journal'
@@ -14,6 +15,7 @@ import { Blind, Card, SectionHeader, Text } from '../../ui/components'
 import { Segmented } from '../../ui/form'
 import { percent, signedWon, won, wonCompact } from '../../ui/format'
 import { useBlind, useLocalStorage } from '../../ui/hooks'
+import { anchoredTicks, monthGrid } from './chartTicks'
 
 type Mode = 'total' | 'pnl'
 const TOTAL_COLOR = '#3d5470'
@@ -107,6 +109,7 @@ function TrendChart({ timeline }: { timeline: AssetTimelinePoint[] }) {
   const minYear = new Date(sorted[0].date).getFullYear()
   const maxYear = Math.max(thisYear, new Date(sorted.at(-1)!.date).getFullYear())
   const [year, setYear] = useState(maxYear)
+  const [width, setWidth] = useState(0)
 
   // 블라인드 % 기준 — 총자산 보기 = 첫 기록 총자산(시작점 100%), 누적손익 보기 = 그 시점 순입금액.
   const blindBase = pointAssets(sorted[0]) > 0 ? pointAssets(sorted[0]) : (sorted.map(pointAssets).find((v) => v > 0) ?? 1)
@@ -152,17 +155,18 @@ function TrendChart({ timeline }: { timeline: AssetTimelinePoint[] }) {
   const lo = Math.min(...values)
   const hi = Math.max(...values)
   const pad = Math.max((hi - lo) * 0.15, Math.abs(hi) * 0.02, 1e-6)
-  // X축 눈금 — 매달 1일, 많으면 2·3·6·12개월 간격으로 솎는다(8개 안팎).
-  const monthStarts: number[] = []
-  for (let d = new Date(new Date(start).getFullYear(), new Date(start).getMonth() + (new Date(start).getDate() > 1 ? 1 : 0), 1); d.getTime() <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) monthStarts.push(d.getTime())
-  const every = [1, 2, 3, 6, 12].find((n) => monthStarts.length / n <= 12) ?? 12
-  const months = monthStarts.filter((t) => new Date(t).getMonth() % every === 0 || every === 1)
-  const longSpan = end - start > 400 * 86_400_000
-  const tickText = (t: number) => {
-    const d = new Date(t)
-    return longSpan ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}` : `${d.getMonth() + 1}월`
+  // 가로선 기준 — 총자산 = 시작점(블라인드면 100%), 누적손익 = 0.
+  const anchor = mode === 'pnl' ? 0 : blind ? 100 : blindBase
+  const yTicks = anchoredTicks(lo - pad, hi + pad, anchor, mode === 'total' && !blind ? blindBase / 100 : 1)
+  const months = monthGrid(year)
+  // 폭이 좁으면(폰) 월 이름을 숫자만.
+  const monthText = (t: number) => `${new Date(t).getMonth() + 1}${width >= 500 ? '월' : ''}`
+  // 금액 눈금이 1,000만원보다 촘촘하면 억 단위를 두 자리까지(같은 글자가 겹치지 않게).
+  const fine = yTicks[1] - yTicks[0] < 10_000_000
+  const yLabel = (v: number) => {
+    if (blind) return `${mode === 'pnl' && v >= 0 ? '+' : ''}${v.toFixed(0)}%`
+    return fine && Math.abs(v) >= 100_000_000 ? `${(v / 100_000_000).toFixed(2)}억원` : wonCompact(v)
   }
-  const yLabel = (v: number) => (blind ? (mode === 'pnl' ? `${v >= 0 ? '+' : ''}${v.toFixed(0)}%` : `${v.toFixed(0)}%`) : wonCompact(v))
 
   // 입금 ▲(빨강)·출금 ▼(파랑) / 거래 완결 수익 ▲·손실 ▼ / 최고점 ★
   const marker = (props: { cx?: number; cy?: number; payload?: (typeof rows)[number]; index?: number }) => {
@@ -221,10 +225,12 @@ function TrendChart({ timeline }: { timeline: AssetTimelinePoint[] }) {
         {rows.length === 0 ? (
           <p className="empty">이 해엔 기록이 없어요</p>
         ) : (
-          <ResponsiveContainer>
+          <ResponsiveContainer onResize={setWidth}>
             <ComposedChart data={rows} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
-              <XAxis type="number" dataKey="t" domain={[start, end]} ticks={months} tickFormatter={tickText} tick={{ fontSize: 10 }} interval={0} scale="time" />
-              <YAxis domain={[lo - pad, hi + pad]} tickFormatter={yLabel} tick={{ fontSize: 10 }} width={52} tickCount={4} />
+              <CartesianGrid stroke="var(--muted)" strokeOpacity={0.22} verticalValues={months.starts} syncWithTicks />
+              <XAxis type="number" dataKey="t" domain={[start, end]} ticks={months.middles} tickFormatter={monthText} tick={{ fontSize: 10 }} tickLine={false} interval={0} scale="time" />
+              <YAxis domain={[yTicks[0], yTicks.at(-1)!]} ticks={yTicks} tickFormatter={yLabel} tick={{ fontSize: 10 }} width={52} interval={0} />
+              <ReferenceLine y={anchor} stroke="var(--muted)" strokeOpacity={0.8} />
               <Tooltip content={tooltip} />
               {mode === 'total' ? (
                 <>
@@ -237,7 +243,6 @@ function TrendChart({ timeline }: { timeline: AssetTimelinePoint[] }) {
                 <>
                   <Area type="stepAfter" dataKey="up" stroke="none" fill="var(--red)" fillOpacity={0.12} isAnimationActive={false} />
                   <Area type="stepAfter" dataKey="down" stroke="none" fill="var(--blue)" fillOpacity={0.12} isAnimationActive={false} />
-                  <ReferenceLine y={0} stroke="var(--muted)" strokeOpacity={0.5} />
                   <Line type="stepAfter" dataKey="v" stroke={TOTAL_COLOR} strokeWidth={2} dot={marker} activeDot={{ r: 3 }} isAnimationActive={false} />
                 </>
               )}

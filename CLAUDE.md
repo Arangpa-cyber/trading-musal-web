@@ -119,7 +119,8 @@ iOS 코드는 규칙·계산을 확인하는 참고 자료로만 읽고 수정�
   거래내역 이동 `#/history?focus=<id>` → 그 날짜까지 목록을 넓히고 스크롤 + 금색 강조 후 주소에서 focus를 지운다(`useHashRoute` replace).
 - 현황 차트(Recharts, `screens/home/`): `ReturnDistributionCard`(5% 구간·양 끝 합산·배경 4톤·평균 점선, 양 끝 막대 누르면 목록),
   `PortfolioCard`(iOS 파이 그대로 — SVG + `pieLayout.ts`(iOS PieChartLayout 이식: 안쪽 두 줄 라벨/바깥 지시선 라벨, 겹침 밀어내기, 교차 없는
-  계단 기둥, 1% 미만은 누를 때만, 글자 폭은 canvas로 재고 가운데 "…"), 통화 노출 막대), `TrendCard`(총자산|누적손익 세그먼트 =
+  계단 기둥, 1% 미만은 누를 때만, 글자 폭은 canvas로 재고 가운데 "…"), 통화 노출 막대), `TrendCard`(격자 2026-11-29: 매달 1일 세로선 12칸·월 이름은 칸 가운데(폰은 숫자만), 가로선은 총자산 = 시작점 100%·누적손익 = 0에서 같은 간격 — `chartTicks.ts`,
+  총자산|누적손익 세그먼트 =
   localStorage `assetTrendMode`, **연도별 페이지만**(‹ 2026년 › — 3개월·6개월·1년·전체 칩은 2026-11-14 삭제), 계단선 stepAfter, ▲▼★, 최고점 대비, 총자산 숫자 누르면 설정 환율).
   수익분포 막대를 누르면 그 구간 거래 목록 → 누르면 그 매도 카드로(`TradeOutcome.sellId` → `showRecord`). 카드 순서 = `settings.homeCardOrder`(iOS 백업 키와 같음 + 새 키 `tierReview`(승급 심사) — **기본 순서: 수익 분포 → 총자산 추이 → 확인표 → 승급 심사 → 포트폴리오 구성 → 보유 자산**, 순서를 이미 저장한 계정엔 새 카드가 맨 앞에 붙는다(`cardOrder`),
   `cardOrder.ts`), 설정 "현황 카드 순서 바꾸기"(`settings/CardOrderSheet` — iOS처럼 ≡ 손잡이로 끌기, 놓으면 저장). ⚠️ Recharts 라벨 함수는 index 대신 `payload`를 쓴다(종목이 빠진 직후 index가 옛 목록을 가리켜 오류).
