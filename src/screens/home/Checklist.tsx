@@ -1,6 +1,6 @@
-// 확인표 — 현황 카드(지금 기간 점검) + 상세(기간별 표·YTD·통산 요약). 모두 거래당 %기준.
+// 확인표 — 현황 카드(지금 기간) + 상세(기간별 표·YTD·통산 요약). 모두 거래당 %기준.
 // 미너비니가 추적하라고 한 항목을 전부 보여 준다: 승률·평균수익·평균손실·손익비·조정 손익비·최대수익·최대손실·보유일·거래 수
-// + 기준(최대 손절폭)을 넘은 손실·손절가대비. 칸은 모두 라벨·값 2줄. 통산과 눈에 띄게 달라진 칸엔 값 옆 작은 ▲▼, 점검 한 줄.
+// + 기준(최대 손절폭)을 넘은 손실·손절가대비. 칸은 모두 라벨·값 2줄. 통산과 눈에 띄게 달라진 칸엔 값 옆 작은 ▲▼.
 // 수익(손실) 거래가 하나도 없어 빈 칸은 '-' 대신 회색 '없음' — 칸 자리는 그대로.
 import { ChevronRight, Table } from 'lucide-react'
 import {
@@ -13,7 +13,6 @@ import {
   blockStubbornWarn,
   blockWinLossRatio,
   cardPeriod,
-  checkupMessage,
   deviations,
   PERIOD_OPTIONS,
   periodMonths,
@@ -71,7 +70,6 @@ export function ChecklistCard({ onOpen }: { onOpen: () => void }) {
   const dev = b ? deviations(b, overall) : {}
   const stubborn = b ? blockStubbornWarn(b) : false
   const winHold = winHoldDaysBaseline(snapshot.outcomes)
-  const note = b ? checkupMessage(b, overall, limit, winHold) : null
   const noWins = b ? blockNoWins(b) : false
   const noLosses = b ? blockNoLosses(b) : false
   return (
@@ -100,11 +98,6 @@ export function ChecklistCard({ onOpen }: { onOpen: () => void }) {
             <StatCell label="손실 보유" {...cellOrNone(noLosses, days(b.avgLossHoldDays), blockHoldWarning(b, winHold) ? 'orange' : 'default')} />
             <StatCell label="거래" value={`${b.count}건`} />
           </div>
-          {note && (
-            <Text tone="orange" size="small">
-              ▶ 점검: {note}
-            </Text>
-          )}
         </>
       ) : (
         <Text tone="muted" size="small">완결된 매매가 쌓이면 확인표가 표시돼요.</Text>

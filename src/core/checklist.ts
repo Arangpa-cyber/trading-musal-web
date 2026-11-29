@@ -155,7 +155,7 @@ export function winHoldDaysBaseline(outcomes: TradeOutcome[]): number | null {
   return avg(wins.map(outcomeHoldDays))
 }
 
-// MARK: 확인표 보강 — 경고·통산 대비·점검 한 줄 (미너비니 "Know the Truth About Your Trading")
+// MARK: 확인표 보강 — 경고·통산 대비 (미너비니 "Know the Truth About Your Trading")
 
 /** 통산 대비 ▲▼·고집쟁이 경고는 거래가 이보다 적으면 하지 않는다(한 달 결과에 휘둘리지 말고 6~12개월 평균을 보라는 취지). */
 export const SAMPLE_MIN = 10
@@ -204,28 +204,4 @@ export function deviations(b: ChecklistBlock, overall: ChecklistBlock): Partial<
   const adjAll = blockAdjustedRatio(overall)
   put('adjusted', adj !== null && adjAll !== null ? adj - adjAll : null)
   return result
-}
-
-/**
- * 점검 한 줄 — 가장 먼저 해당하는 한 가지만. (원서: 평균 손실은 내가 통제하는 변수, 고집쟁이 지표, 어려운 장세엔 조여라)
- * `limitPercent` = 설정의 최대 손절폭, `winHoldDays` = winHoldDaysBaseline(수익 거래 없는 블록의 보유일 비교용).
- */
-export function checkupMessage(b: ChecklistBlock, overall: ChecklistBlock, limitPercent: number, winHoldDays: number | null = null): string | null {
-  if (b.count === 0) return null
-  if (blockBeyondWarn(b)) return `손실이 기준(−${limitPercent}%)을 ${b.beyondCount}회 넘었어요. 손절을 지켰는지 확인해 보세요.`
-  const dev = deviations(b, overall)
-  if (dev.avgLoss?.worse && overall.avgLoss !== null && b.avgLoss !== null) {
-    return `평균 손실이 평소(통산 ${overall.avgLoss.toFixed(1)}%)보다 ${Math.abs(dev.avgLoss.delta).toFixed(1)}%p 커졌어요. 손절 규칙을 지켰는지 확인해 보세요.`
-  }
-  if (blockHoldWarning(b, winHoldDays)) {
-    return b.avgWinHoldDays === null
-      ? `손실 거래를 평소 수익 거래(평균 ${Math.round(winHoldDays!)}일)보다 오래 들고 있었어요. 손절이 늦어지진 않았는지 보세요.`
-      : '손실 거래를 수익 거래보다 오래 들고 있어요. 손절이 늦어지고 있진 않은지 보세요.'
-  }
-  if (blockStubbornWarn(b)) return '큰 수익이 큰 손실보다 작아요. 손실은 끌어안고 수익은 빨리 파는 건 아닌지 보세요.'
-  if (dev.winRate?.worse) {
-    return `승률이 평소보다 ${Math.abs(dev.winRate.delta).toFixed(0)}%p 낮아요. 장세가 어려울 수 있어요 — 손절과 크기를 줄이는 걸 고려해 보세요.`
-  }
-  if (blockNoWins(b)) return '수익 거래가 없는 기간이에요. 크기를 줄이고 손실을 작게 지키는 데 집중하세요.'
-  return null
 }

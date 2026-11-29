@@ -8,7 +8,6 @@ import {
   blockNoWins,
   blockStubbornWarn,
   blockWinLossRatio,
-  checkupMessage,
   deviations,
   summarize,
 } from '../checklist'
@@ -51,7 +50,7 @@ describe('확인표 — 기준 넘은 손실·경고', () => {
   })
 })
 
-describe('확인표 — 통산 대비·점검 한 줄', () => {
+describe('확인표 — 통산 대비', () => {
   const overall = summarize(list([...Array(12).fill(10), ...Array(12).fill(-5)])) // 승률 50%, +10/−5
   it('눈에 띄게 달라진 칸만 나온다 — 평균 손실이 1%p 이상 커지면 worse', () => {
     const b = summarize(list([...Array(5).fill(10), ...Array(5).fill(-7)]))
@@ -62,29 +61,16 @@ describe('확인표 — 통산 대비·점검 한 줄', () => {
   it('표본이 적으면 비교하지 않는다', () => {
     expect(deviations(summarize(list([10, -9])), overall)).toEqual({})
   })
-  it('점검 한 줄 — 기준 넘은 손실이 가장 먼저', () => {
-    const b = summarize(list([...Array(5).fill(10), ...Array(4).fill(-3), -14]), '2026-11', 10)
-    expect(checkupMessage(b, overall, 10)).toContain('기준(−10%)을 1회 넘었어요')
-  })
-  it('다음은 평균 손실 악화', () => {
-    const b = summarize(list([...Array(5).fill(10), ...Array(5).fill(-7)]), '2026-11', 10)
-    expect(checkupMessage(b, overall, 10)).toContain('평균 손실이 평소')
-  })
-  it('문제가 없으면 null', () => {
-    expect(checkupMessage(summarize(list([10, -5, 10, -5, 10, -5, 10, -5, 10, -5]), 'x', 10), overall, 10)).toBeNull()
-    expect(checkupMessage(summarize([]), overall, 10)).toBeNull()
-  })
-  it('승률이 크게 떨어지면 장세 안내', () => {
+  it('승률이 크게 떨어지면 worse', () => {
     // 승률 20%(+10/−5) — 평균 손실은 그대로
     const b = summarize(list([10, 10, ...Array(8).fill(-5)]), 'x', 10)
-    expect(checkupMessage(b, overall, 10)).toContain('승률이 평소보다')
+    expect(deviations(b, overall).winRate?.worse).toBe(true)
   })
 })
 
 describe('확인표 — 수익(손실) 거래가 없는 기간', () => {
   const noWins = summarize(list([-5, -6, -8]), '2026-11', 10)
   const noLosses = summarize(list([5, 6]), '2026-11', 10)
-  const overall = summarize(list([10, -5]))
   it('수익이 없으면 손익비·조정 손익비는 0 (승급 심사와 같음)', () => {
     expect(blockNoWins(noWins)).toBe(true)
     expect(blockWinLossRatio(noWins)).toBe(0)
@@ -106,10 +92,5 @@ describe('확인표 — 수익(손실) 거래가 없는 기간', () => {
     expect(blockHoldWarning(noWins)).toBe(false) // 기준이 없으면(통산 수익 5건 미만) 판정 안 함
     expect(blockHoldWarning(noWins, days - 0.5)).toBe(true)
     expect(blockHoldWarning(noWins, days)).toBe(false)
-    expect(checkupMessage(noWins, overall, 10, days - 0.5)).toContain('평소 수익 거래')
-  })
-  it('다른 경고가 없으면 수익 없는 기간 안내', () => {
-    expect(checkupMessage(noWins, overall, 10)).toContain('수익 거래가 없는 기간')
-    expect(checkupMessage(noLosses, overall, 10)).toBeNull()
   })
 })
