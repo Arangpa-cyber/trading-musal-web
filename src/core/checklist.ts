@@ -24,23 +24,32 @@ export interface ChecklistBlock {
   beyondCount: number | null
 }
 
-/** 손익비 = 평균 수익률 ÷ |평균 손실률|. */
+/** 거래는 있는데 수익 거래가 하나도 없다 — 화면은 수익 쪽 빈 칸을 '-' 대신 '없음'으로. */
+export const blockNoWins = (b: ChecklistBlock): boolean => b.count > 0 && b.avgWin === null
+/** 거래는 있는데 손실 거래가 하나도 없다. */
+export const blockNoLosses = (b: ChecklistBlock): boolean => b.count > 0 && b.avgLoss === null
+
+/** 손익비 = 평균 수익률 ÷ |평균 손실률|. 수익 거래가 없으면 0(승급 심사와 같음), 손실 거래가 없으면 나눌 수 없어 null. */
 export function blockWinLossRatio(b: ChecklistBlock): number | null {
-  if (b.avgWin === null || b.avgLoss === null || b.avgLoss === 0) return null
-  return b.avgWin / Math.abs(b.avgLoss)
+  if (b.avgLoss === null || b.avgLoss === 0) return null
+  return (b.avgWin ?? 0) / Math.abs(b.avgLoss)
 }
 
-/** 조정 손익비 = (승률 × 평균 수익) ÷ (패률 × 평균 손실) — 1 초과면 통계적 우위. */
+/** 조정 손익비 = (승률 × 평균 수익) ÷ (패률 × 평균 손실) — 1 초과면 통계적 우위. 빈 쪽 처리는 손익비와 같다. */
 export function blockAdjustedRatio(b: ChecklistBlock): number | null {
-  if (b.avgWin === null || b.avgLoss === null || b.avgLoss === 0) return null
+  if (b.avgLoss === null || b.avgLoss === 0) return null
   const lossRate = (100 - b.winRate) / 100
   if (lossRate <= 0) return null
-  return ((b.winRate / 100) * b.avgWin) / (lossRate * Math.abs(b.avgLoss))
+  return ((b.winRate / 100) * (b.avgWin ?? 0)) / (lossRate * Math.abs(b.avgLoss))
 }
 
-/** 손실 거래 평균 보유일이 수익 거래보다 길면 경고(처분효과). */
-export function blockHoldWarning(b: ChecklistBlock): boolean {
-  return b.avgWinHoldDays !== null && b.avgLossHoldDays !== null && b.avgLossHoldDays > b.avgWinHoldDays
+/**
+ * 손실 거래 평균 보유일이 수익 거래보다 길면 경고(처분효과).
+ * 그 블록에 수익 거래가 없으면 `baseline`(통산 수익 평균 보유일 — winHoldDaysBaseline)과 견준다.
+ */
+export function blockHoldWarning(b: ChecklistBlock, baseline: number | null = null): boolean {
+  const winDays = b.avgWinHoldDays ?? baseline
+  return winDays !== null && b.avgLossHoldDays !== null && b.avgLossHoldDays > winDays
 }
 
 /** 기간 단위 선택지 — 12의 약수만(1월부터 달력에 맞게 나뉜다). */
@@ -199,19 +208,24 @@ export function deviations(b: ChecklistBlock, overall: ChecklistBlock): Partial<
 
 /**
  * 점검 한 줄 — 가장 먼저 해당하는 한 가지만. (원서: 평균 손실은 내가 통제하는 변수, 고집쟁이 지표, 어려운 장세엔 조여라)
- * `limitPercent` = 설정의 최대 손절폭.
+ * `limitPercent` = 설정의 최대 손절폭, `winHoldDays` = winHoldDaysBaseline(수익 거래 없는 블록의 보유일 비교용).
  */
-export function checkupMessage(b: ChecklistBlock, overall: ChecklistBlock, limitPercent: number): string | null {
+export function checkupMessage(b: ChecklistBlock, overall: ChecklistBlock, limitPercent: number, winHoldDays: number | null = null): string | null {
   if (b.count === 0) return null
   if (blockBeyondWarn(b)) return `손실이 기준(−${limitPercent}%)을 ${b.beyondCount}회 넘었어요. 손절을 지켰는지 확인해 보세요.`
   const dev = deviations(b, overall)
   if (dev.avgLoss?.worse && overall.avgLoss !== null && b.avgLoss !== null) {
     return `평균 손실이 평소(통산 ${overall.avgLoss.toFixed(1)}%)보다 ${Math.abs(dev.avgLoss.delta).toFixed(1)}%p 커졌어요. 손절 규칙을 지켰는지 확인해 보세요.`
   }
-  if (blockHoldWarning(b)) return '손실 거래를 수익 거래보다 오래 들고 있어요. 손절이 늦어지고 있진 않은지 보세요.'
+  if (blockHoldWarning(b, winHoldDays)) {
+    return b.avgWinHoldDays === null
+      ? `손실 거래를 평소 수익 거래(평균 ${Math.round(winHoldDays!)}일)보다 오래 들고 있었어요. 손절이 늦어지진 않았는지 보세요.`
+      : '손실 거래를 수익 거래보다 오래 들고 있어요. 손절이 늦어지고 있진 않은지 보세요.'
+  }
   if (blockStubbornWarn(b)) return '큰 수익이 큰 손실보다 작아요. 손실은 끌어안고 수익은 빨리 파는 건 아닌지 보세요.'
   if (dev.winRate?.worse) {
     return `승률이 평소보다 ${Math.abs(dev.winRate.delta).toFixed(0)}%p 낮아요. 장세가 어려울 수 있어요 — 손절과 크기를 줄이는 걸 고려해 보세요.`
   }
+  if (blockNoWins(b)) return '수익 거래가 없는 기간이에요. 크기를 줄이고 손실을 작게 지키는 데 집중하세요.'
   return null
 }

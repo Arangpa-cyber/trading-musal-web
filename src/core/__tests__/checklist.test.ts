@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   AVG_LOSS_WARN_PERCENT,
+  blockAdjustedRatio,
   blockAvgLossWarn,
+  blockHoldWarning,
+  blockNoLosses,
+  blockNoWins,
   blockStubbornWarn,
+  blockWinLossRatio,
   checkupMessage,
   deviations,
   summarize,
@@ -73,5 +78,38 @@ describe('확인표 — 통산 대비·점검 한 줄', () => {
     // 승률 20%(+10/−5) — 평균 손실은 그대로
     const b = summarize(list([10, 10, ...Array(8).fill(-5)]), 'x', 10)
     expect(checkupMessage(b, overall, 10)).toContain('승률이 평소보다')
+  })
+})
+
+describe('확인표 — 수익(손실) 거래가 없는 기간', () => {
+  const noWins = summarize(list([-5, -6, -8]), '2026-11', 10)
+  const noLosses = summarize(list([5, 6]), '2026-11', 10)
+  const overall = summarize(list([10, -5]))
+  it('수익이 없으면 손익비·조정 손익비는 0 (승급 심사와 같음)', () => {
+    expect(blockNoWins(noWins)).toBe(true)
+    expect(blockWinLossRatio(noWins)).toBe(0)
+    expect(blockAdjustedRatio(noWins)).toBe(0)
+  })
+  it('손실이 없으면 나눌 수 없어 null', () => {
+    expect(blockNoLosses(noLosses)).toBe(true)
+    expect(blockWinLossRatio(noLosses)).toBeNull()
+    expect(blockAdjustedRatio(noLosses)).toBeNull()
+  })
+  it('거래가 없는 기간은 "없음"이 아니다', () => {
+    const empty = summarize([])
+    expect(blockNoWins(empty)).toBe(false)
+    expect(blockNoLosses(empty)).toBe(false)
+    expect(blockWinLossRatio(empty)).toBeNull()
+  })
+  it('수익이 없으면 손실 보유일을 통산 수익 보유일과 견준다', () => {
+    const days = noWins.avgLossHoldDays!
+    expect(blockHoldWarning(noWins)).toBe(false) // 기준이 없으면(통산 수익 5건 미만) 판정 안 함
+    expect(blockHoldWarning(noWins, days - 0.5)).toBe(true)
+    expect(blockHoldWarning(noWins, days)).toBe(false)
+    expect(checkupMessage(noWins, overall, 10, days - 0.5)).toContain('평소 수익 거래')
+  })
+  it('다른 경고가 없으면 수익 없는 기간 안내', () => {
+    expect(checkupMessage(noWins, overall, 10)).toContain('수익 거래가 없는 기간')
+    expect(checkupMessage(noLosses, overall, 10)).toBeNull()
   })
 })
