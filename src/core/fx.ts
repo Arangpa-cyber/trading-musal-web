@@ -229,7 +229,8 @@ export function cashBalances(cash: CashTx[], buys: RatedBuy[], sells: RatedSell[
 export interface ResolvedFxRate {
   rate: number
   date: Millis
-  source: 'manual' | 'auto'
+  /** 직접 입력 / 자동으로 가져온 값 / 마지막 환전 환율 */
+  source: 'manual' | 'fetched' | 'exchange'
 }
 
 /** 마지막 환전 기록의 환율과 날짜. */
@@ -243,18 +244,14 @@ export function lastExchangeRate(cash: CashTx[]): { rate: number; date: Millis }
 }
 
 /**
- * 설정 환율 — 수동 입력값과 마지막 환전 환율 중 더 최근 것. 지금 시장 환율의 참고값이라 총자산엔 안 들어가고
- * 미실현 환차와 달러 잔액이 없을 때의 달러 매수 계획 환산에만 쓴다.
+ * 설정 환율 — 저장값(직접 입력 또는 자동으로 가져온 값, `fetched`)과 마지막 환전 환율 중 더 최근 것. 현재 총자산의 달러 환산,
+ * 미실현 환차, 달러 잔액이 없을 때의 달러 매수 계획 환산에 쓴다.
  */
-export function resolveFxRate(cash: CashTx[], manualRate: number, manualDate: Millis): ResolvedFxRate | null {
-  const auto = lastExchangeRate(cash)
-  const manual = manualRate > 0 ? { rate: manualRate, date: manualDate } : null
-  if (manual && auto) {
-    return manual.date >= auto.date ? { ...manual, source: 'manual' } : { ...auto, source: 'auto' }
-  }
-  if (manual) return { ...manual, source: 'manual' }
-  if (auto) return { ...auto, source: 'auto' }
-  return null
+export function resolveFxRate(cash: CashTx[], savedRate: number, savedDate: Millis, fetched = false): ResolvedFxRate | null {
+  const exchange = lastExchangeRate(cash)
+  const saved: ResolvedFxRate | null = savedRate > 0 ? { rate: savedRate, date: savedDate, source: fetched ? 'fetched' : 'manual' } : null
+  if (saved && (!exchange || saved.date >= exchange.date)) return saved
+  return exchange ? { ...exchange, source: 'exchange' } : null
 }
 
 /** 매수 수수료 자동 계산 — 체결금액 × 수수료율. 원화는 1원, 달러는 1센트 미만을 버린다. */

@@ -146,9 +146,11 @@ export interface Profile {
 export interface Settings {
   /** 현황 카드 순서(쉼표로 이은 카드 키) — null이면 기본 순서. */
   homeCardOrder: string | null
-  /** 설정 환율 수동값(0 = 없음)과 입력 시각. */
+  /** 설정 환율 저장값(0 = 없음)과 저장 시각 — 직접 입력했거나 앱이 자동으로 가져온 값. */
   manualFxRate: number
   manualFxRateDate: Millis
+  /** 저장값이 앱이 자동으로 가져온 것이면 true(직접 입력이면 false). */
+  fxRateFetched: boolean
   defaultRiskPercent: number
   /** 기본 손절률(%), 0 = 없음. */
   defaultStopLossPercent: number
@@ -164,6 +166,7 @@ export const DEFAULT_SETTINGS: Settings = {
   homeCardOrder: null,
   manualFxRate: 0,
   manualFxRateDate: 0,
+  fxRateFetched: false,
   defaultRiskPercent: 0.5,
   defaultStopLossPercent: 0,
   maxWeightPercent: 25,

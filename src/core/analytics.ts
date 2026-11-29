@@ -270,7 +270,7 @@ export function makeSnapshot(
 /** 저장된 데이터 전체 → 스냅샷(환율 정하기 포함). 화면은 이것 하나만 쓴다. */
 export function buildSnapshot(data: Pick<JournalData, 'buys' | 'sells' | 'cash' | 'settings'>): PortfolioSnapshot {
   const { buys, sells } = resolveRates(data.buys, data.sells, data.cash)
-  const fx = resolveFxRate(data.cash, data.settings.manualFxRate, data.settings.manualFxRateDate)
+  const fx = resolveFxRate(data.cash, data.settings.manualFxRate, data.settings.manualFxRateDate, data.settings.fxRateFetched)
   return makeSnapshot(buys, sells, data.cash, fx, data.settings)
 }
 

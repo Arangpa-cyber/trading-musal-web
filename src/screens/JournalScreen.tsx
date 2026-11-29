@@ -41,7 +41,7 @@ export function JournalScreen({ session }: { session: Session }) {
       const rate = await fetchUsdKrw()
       if (rate === null) return
       try {
-        await persistChanges({ settings: { ...settings, manualFxRate: rate, manualFxRateDate: Date.now() } })
+        await persistChanges({ settings: { ...settings, manualFxRate: rate, manualFxRateDate: Date.now(), fxRateFetched: true } })
         await reload()
       } catch {
         // 저장 실패는 다음 접속에서 다시

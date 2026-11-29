@@ -66,11 +66,12 @@ describe('이중통화(원화 장부)', () => {
   it('설정 환율: 수동 입력과 마지막 환전 중 더 최근 것', () => {
     const ex = exchange(1_360_000, 1000)
     const auto = resolveFxRate([ex], 0, 0)
-    expect(auto?.source).toBe('auto')
+    expect(auto?.source).toBe('exchange')
     expect(close(auto?.rate, 1360)).toBe(true)
     const manual = resolveFxRate([ex], 1400, 1_000_000)
     expect(manual?.source).toBe('manual')
     expect(manual?.rate).toBe(1400)
+    expect(resolveFxRate([ex], 1400, 1_000_000, true)?.source).toBe('fetched')
     expect(resolveFxRate([], 0, 0)).toBeNull()
   })
 

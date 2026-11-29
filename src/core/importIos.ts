@@ -242,6 +242,7 @@ export function importIosBackup(obj: unknown): { data: JournalData; report: Impo
     homeCardOrder: typeof root.homeCardOrder === 'string' ? root.homeCardOrder : null,
     manualFxRate: opt('manualFxRate') ?? 0,
     manualFxRateDate: (opt('manualFxRateDate') ?? 0) * 1000,
+    fxRateFetched: false,
     defaultRiskPercent: opt('defaultRiskPercent') ?? DEFAULT_SETTINGS.defaultRiskPercent,
     defaultStopLossPercent: opt('defaultStopLossPercent') ?? DEFAULT_SETTINGS.defaultStopLossPercent,
     maxWeightPercent: opt('maxWeightPercent') ?? DEFAULT_SETTINGS.maxWeightPercent,
