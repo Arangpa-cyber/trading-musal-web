@@ -5,6 +5,7 @@ import {
   ArrowDownCircle,
   ArrowLeftRight,
   ArrowUpCircle,
+  ChartCandlestick,
   ClipboardPen,
   Gift,
   Layers,
@@ -27,6 +28,7 @@ import {
   type TradePosition,
   usdCashValueKRW,
 } from '../../core'
+import { dashChartUrl, useDashTickers } from '../../data/dashTickers'
 import type { OpenEntry } from '../../state/entry'
 import { useSheets, type SheetActions } from '../../state/sheets'
 import { useJournal } from '../../state/journal'
@@ -41,6 +43,7 @@ export function HoldingsCard() {
   const sheets = useSheets()
   const openEntry = sheets.openEntry
   const [blind] = useBlind()
+  const dashTickers = useDashTickers()
   const open = [...s.openPositions].sort((a, b) => positionValueKRW(b, s.valueRate) - positionValueKRW(a, s.valueRate))
   const cash = s.cash
 
@@ -103,7 +106,7 @@ export function HoldingsCard() {
           return (
             <div key={p.id}>
               <hr />
-              <Menu items={positionMenu(p, sheets)} className="row-button" label={`${p.assetName} 메뉴`}>
+              <Menu items={positionMenu(p, sheets, p.isForeign ? dashChartUrl(p.assetName, dashTickers) : null)} className="row-button" label={`${p.assetName} 메뉴`}>
                 <PositionHeader position={p} rate={s.valueRate} totalAssets={s.totalAssets} maxWeight={data.settings.maxWeightPercent} blind={blind} memo={memo?.text} />
               </Menu>
               <div className="lots">
@@ -129,14 +132,15 @@ export function HoldingsCard() {
   )
 }
 
-/** 종목 머리글 메뉴 — 추가 매수·매도·메모·현재가 기록·모아보기. */
-function positionMenu(p: TradePosition, sheets: SheetActions): MenuItem[] {
+/** 종목 머리글 메뉴 — 추가 매수·매도·메모·현재가 기록·모아보기, 대시보드 종목이면 차트 보기(같은 창, 뒤로 가기로 돌아온다). */
+function positionMenu(p: TradePosition, sheets: SheetActions, chartUrl: string | null): MenuItem[] {
   return [
     { label: '추가 매수', icon: ArrowUpCircle, detail: '새 매수 건(N-n)으로 따로 기록돼요', onSelect: () => sheets.openEntry({ kind: 'add', positionId: p.id }) },
     { label: '매도', icon: ArrowDownCircle, onSelect: () => sheets.openEntry({ kind: 'sell', positionId: p.id }) },
     { label: '메모', icon: NotebookPen, onSelect: () => sheets.openMemos(p.id, p.assetName, 'holding') },
     { label: '현재가 기록', icon: ClipboardPen, onSelect: () => sheets.openMark(p.id) },
     { label: '이 종목 모아보기', icon: Layers, onSelect: () => sheets.openAsset(p.assetName) },
+    ...(chartUrl ? [{ label: '차트 보기', icon: ChartCandlestick, detail: '추세 대시보드의 큰 차트', onSelect: () => window.location.assign(chartUrl) }] : []),
   ]
 }
 

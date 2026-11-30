@@ -1,4 +1,4 @@
-// 추세 대시보드(같은 주소 arangpa-cyber.github.io의 나스닥100 대시보드)의 종목 티커·이름 — 매수 화면 자산명 자동완성용.
+// 추세 대시보드(같은 주소 arangpa-cyber.github.io의 나스닥100 대시보드)의 종목 티커·이름 — 매수 화면 자산명 자동완성, 보유 종목 "차트 보기"용.
 // 대시보드는 무살 매수 기록을 자산명 = 티커로 맞춰 차트에 그린다. 대시보드 저장소의 tickers.json(대시보드 종목 목록에서 만든 파일)을 읽고
 // 하루 동안 이 기기에 저장해 둔다. 못 읽으면 저장해 둔 것, 그것도 없으면 빈 목록(자동완성만 빠지고 입력은 그대로).
 import { useEffect, useState } from 'react'
@@ -6,6 +6,15 @@ import { useEffect, useState } from 'react'
 const SOURCE = 'https://arangpa-cyber.github.io/trend-dashboard/tickers.json'
 const KEY = 'dashTickers'
 const DAY = 86_400_000
+
+/**
+ * 대시보드의 이 종목 크게 보기 차트 주소. 자산명 앞의 영문 티커를 대시보드와 같은 방식(index.html muKey)으로 읽고,
+ * 대시보드 목록에 없으면 null. `#chart=` 형식은 대시보드 openLinked와 맞춘다.
+ */
+export function dashChartUrl(assetName: string, tickers: DashTicker[]): string | null {
+  const symbol = assetName.trim().toUpperCase().match(/^[A-Z][A-Z0-9.-]{0,6}(?![A-Z0-9])/)?.[0]
+  return symbol && tickers.some(([t]) => t === symbol) ? `https://arangpa-cyber.github.io/trend-dashboard/#chart=${symbol}` : null
+}
 
 /** [티커, 회사 이름] */
 export type DashTicker = [string, string]
