@@ -83,7 +83,7 @@ iOS 코드는 규칙·계산을 확인하는 참고 자료로만 읽고 수정�
     `importIos.ts` iOS 백업 가져오기, `backup.ts` 웹 백업.
   - `__tests__/` — iOS `CoreServiceTests` 시나리오를 옮긴 회귀 테스트. 계산 수정 시 반드시 통과.
 - `src/data/` — 저장(Supabase). `store.ts` 테이블 ↔ 웹 형식, `useSession.ts` 구글 로그인. 계산은 하지 않는다.
-  `dashTickers.ts` = 추세 대시보드 나스닥100 티커·이름(`https://arangpa-cyber.github.io/trend-dashboard/tickers.json`, 하루 기기 저장) → 현황 보유 종목 머리글 메뉴 "차트 보기"(2026-11-30, 달러 종목 + 목록에 있는 티커만, 대시보드 `#chart=티커`) · 매수 화면 자산명 자동완성(영문을 치기 시작하면 보임, 처음 쓰는 대시보드 티커를 고르면 통화 달러, 2026-11-24).
+  `dashTickers.ts` = 추세 대시보드 나스닥100 티커·이름(`https://arangpa-cyber.github.io/trend-dashboard/tickers.json`, 하루 기기 저장) → "차트 보기" 메뉴(2026-11-30, `ui/chartMenu.ts` — 현황 보유 종목 머리글·매수 건 카드, 거래내역 매수·매도 카드. 달러 종목 + 목록에 있는 티커만, 대시보드 `#chart=티커`) · 매수 화면 자산명 자동완성(영문을 치기 시작하면 보임, 처음 쓰는 대시보드 티커를 고르면 통화 달러, 2026-11-24).
 - `src/screens/` — 화면. `JournalScreen`(불러오기 → 온보딩 또는 앱) → `AppShell`(위 막대·아래 3탭·#/주소 라우팅·시트) →
   `home/`(현황), `history/`, `entry/`, `edit/`, `memo/`, `settings/`(`SettingsScreen` iOS 순서·`FxRateSheet`·`CardOrderSheet`),
   `guide/`(`GuideScreen` 흐름 설명 + 용어 사전 + 검색, `helpText.ts` = iOS HelpText 이식 — **명칭이 바뀌면 반드시 같이 고친다**,

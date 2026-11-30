@@ -29,6 +29,7 @@ import { buyEntryCells, sellResultCells } from '../../ui/cells'
 import { Blind, Pill, PlanGrid, Text } from '../../ui/components'
 import { Segmented } from '../../ui/form'
 import { dollar, percent, price, rate, signColor, weightText, won, wonCompact } from '../../ui/format'
+import { useChartMenu } from '../../ui/chartMenu'
 import { useBlind } from '../../ui/hooks'
 import { Menu, type MenuItem } from '../../ui/Menu'
 import { useDeleteFlow } from './deleteFlow'
@@ -52,6 +53,7 @@ export function HistoryScreen({ calendar, focus, onFocused }: { calendar: boolea
   const [blind] = useBlind()
   const sheets = useSheets()
   const del = useDeleteFlow()
+  const chartMenu = useChartMenu()
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [currencyFilter, setCurrencyFilter] = useState<CurrencyFilter>('all')
@@ -154,6 +156,7 @@ export function HistoryScreen({ calendar, focus, onFocused }: { calendar: boolea
   function menuFor(item: Item): MenuItem[] {
     const out: MenuItem[] = []
     if (item.kind !== 'cash') out.push({ label: '이 종목 모아보기', icon: Layers, onSelect: () => sheets.openAsset(item.r.assetName) })
+    if (item.kind !== 'cash') out.push(...chartMenu(item.r.assetName, item.r.currency !== 'KRW'))
     if (item.kind === 'buy') {
       const p = positions.get(item.r.tradeId)
       const action = p && sellLotAction(item.r, p)
