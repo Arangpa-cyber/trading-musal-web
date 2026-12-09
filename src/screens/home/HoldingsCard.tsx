@@ -105,7 +105,7 @@ export function HoldingsCard() {
           return (
             <div key={p.id}>
               <hr />
-              <Menu items={positionMenu(p, sheets, chartMenu(p.assetName, p.isForeign))} className="row-button" label={`${p.assetName} 메뉴`}>
+              <Menu items={positionMenu(p, sheets, chartMenu(p.assetName, p.currency))} className="row-button" label={`${p.assetName} 메뉴`}>
                 <PositionHeader position={p} rate={s.valueRate} totalAssets={s.totalAssets} maxWeight={data.settings.maxWeightPercent} blind={blind} memo={memo?.text} />
               </Menu>
               <div className="lots">
@@ -120,7 +120,7 @@ export function HoldingsCard() {
                     blind={blind}
                     sheets={sheets}
                     openEntry={openEntry}
-                    chart={chartMenu(p.assetName, p.isForeign)}
+                    chart={chartMenu(p.assetName, p.currency)}
                   />
                 ))}
               </div>

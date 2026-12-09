@@ -156,7 +156,7 @@ export function HistoryScreen({ calendar, focus, onFocused }: { calendar: boolea
   function menuFor(item: Item): MenuItem[] {
     const out: MenuItem[] = []
     if (item.kind !== 'cash') out.push({ label: '이 종목 모아보기', icon: Layers, onSelect: () => sheets.openAsset(item.r.assetName) })
-    if (item.kind !== 'cash') out.push(...chartMenu(item.r.assetName, item.r.currency !== 'KRW'))
+    if (item.kind !== 'cash') out.push(...chartMenu(item.r.assetName, item.r.currency))
     if (item.kind === 'buy') {
       const p = positions.get(item.r.tradeId)
       const action = p && sellLotAction(item.r, p)
