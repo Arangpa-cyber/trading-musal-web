@@ -18,12 +18,13 @@ export const BUY_REASON_LABEL: Record<BuyReason, string> = {
 }
 
 /** 매도 이유 — 여러 개를 같이 고른다. 배열 순서는 항상 이 선언 순서. */
-export const SELL_REASONS = ['stopLossHit', 'rangeBreakdown', 'maBreakdown', 'strengthSell'] as const
+export const SELL_REASONS = ['stopLossHit', 'rangeBreakdown', 'maBreakdown', 'scenarioBreak', 'strengthSell'] as const
 export type SellReason = (typeof SELL_REASONS)[number]
 export const SELL_REASON_LABEL: Record<SellReason, string> = {
   stopLossHit: '손절가 도달',
   rangeBreakdown: '박스권 이탈',
   maBreakdown: '이평선 이탈',
+  scenarioBreak: '시나리오 이탈',
   strengthSell: '강세 매도',
 }
 
