@@ -1,5 +1,6 @@
 // 저장소 — Supabase 테이블과 웹 형식(src/core/types.ts) 사이를 옮긴다. 계산은 하지 않는다.
 import { DEFAULT_SETTINGS, type Buy, type CashTx, type JournalData, type JournalEntry, type Profile, type Sell, type Settings } from '../core'
+import { clearCachedJournal } from './cache'
 import { supabase } from './supabase'
 
 /** 기록 테이블 이름 ↔ JournalData 키. */
@@ -107,11 +108,13 @@ export async function eraseAll(): Promise<void> {
   await eraseJournal()
   const { error } = await supabase.from('profiles').delete().not('user_id', 'is', null)
   if (error) throw error
+  clearCachedJournal()
 }
 
 /** 회원 탈퇴 — 로그인 계정과 모든 기록·프로필·설정을 지운다(DB 함수 `delete_account`, 되돌릴 수 없음). 끝나면 이 기기에서도 로그아웃. */
 export async function deleteAccount(): Promise<void> {
   const { error } = await supabase.rpc('delete_account')
   if (error) throw error
+  clearCachedJournal()
   await supabase.auth.signOut({ scope: 'local' }) // 계정이 없어져 서버 로그아웃은 실패하므로 이 기기 세션만 지운다
 }

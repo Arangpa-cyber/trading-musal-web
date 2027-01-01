@@ -5,4 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL ?? 'https://vwwrazzwzbaqfvsasvhb.supabase.co'
 const key = import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_R2wol6cddrX_LKVn0vWUhw_THQ8AUic'
 
+/** Supabase JS가 브라우저 localStorage에 세션을 저장하는 기본 키(sb-<projectRef>-auth-token). */
+export const authStorageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`
+
 export const supabase = createClient(url, key)

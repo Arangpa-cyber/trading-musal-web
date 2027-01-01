@@ -1,6 +1,6 @@
 // 앱 틀 — 탭(현황·거래내역·설정) 전환, 상세 화면(확인표), 시트(입력·수정·메모·모아보기·현재가)를 한곳에서 띄운다.
 import { CalendarDays, List } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
 import { fixedDateText, holdingMemo, type JournalContext } from '../core'
 import type { EntryRequest } from '../state/entry'
 import { useJournal } from '../state/journal'
@@ -9,17 +9,40 @@ import { useHashRoute } from '../ui/hooks'
 import { Page, TabBar, TopBar } from '../ui/layout'
 import { Sheet } from '../ui/Sheet'
 import { ToastProvider } from '../ui/toast'
-import { AssetDetailSheet } from './AssetDetailSheet'
-import { EditSheet } from './edit/EditSheets'
-import { EntrySheet } from './entry/EntrySheet'
-import { HistoryScreen } from './history/HistoryScreen'
 import { ChecklistDetail } from './home/Checklist'
 import { HomeScreen } from './home/HomeScreen'
-import { BulkMarkSheet, MarkPriceSheet } from './home/MarkSheets'
-import { MemoThreadSheet } from './memo/MemoSheets'
-import { GuideScreen } from './guide/GuideScreen'
-import { FxRateSheet } from './settings/FxRateSheet'
-import { SettingsScreen } from './settings/SettingsScreen'
+
+/**
+ * 첫 화면(현황)에 당장 안 쓰는 탭·시트를 코드 분리하되, 미리 받아 둔 뒤에는 Suspense를 거치지 않고
+ * 동기적으로 즉시 렌더링한다(React Suspense의 첫 열림 지연 방지).
+ */
+function preloadable<P extends object>(loader: () => Promise<ComponentType<P>>) {
+  let Loaded: ComponentType<P> | null = null
+  let pending: Promise<{ default: ComponentType<P> }> | null = null
+  const preload = () => {
+    if (!pending) {
+      pending = loader().then((C) => {
+        Loaded = C
+        return { default: C }
+      })
+    }
+    return pending
+  }
+  const Lazy = lazy(preload)
+  const Wrapped = (props: P) => (Loaded ? <Loaded {...props} /> : <Lazy {...props} />)
+  return Object.assign(Wrapped, { preload })
+}
+
+const HistoryScreen = preloadable(() => import('./history/HistoryScreen').then((m) => m.HistoryScreen))
+const SettingsScreen = preloadable(() => import('./settings/SettingsScreen').then((m) => m.SettingsScreen))
+const GuideScreen = preloadable(() => import('./guide/GuideScreen').then((m) => m.GuideScreen))
+const EntrySheet = preloadable(() => import('./entry/EntrySheet').then((m) => m.EntrySheet))
+const EditSheet = preloadable(() => import('./edit/EditSheets').then((m) => m.EditSheet))
+const MemoThreadSheet = preloadable(() => import('./memo/MemoSheets').then((m) => m.MemoThreadSheet))
+const AssetDetailSheet = preloadable(() => import('./AssetDetailSheet').then((m) => m.AssetDetailSheet))
+const MarkPriceSheet = preloadable(() => import('./home/MarkSheets').then((m) => m.MarkPriceSheet))
+const BulkMarkSheet = preloadable(() => import('./home/MarkSheets').then((m) => m.BulkMarkSheet))
+const FxRateSheet = preloadable(() => import('./settings/FxRateSheet').then((m) => m.FxRateSheet))
 
 const TITLES: Record<string, string> = { '/home': '현황', '/history': '거래내역', '/settings': '설정', '/checklist': '확인표', '/guide': '가이드' }
 
@@ -48,6 +71,35 @@ function Shell({ email }: { email?: string }) {
   const route = routePath in TITLES ? routePath : '/home'
   const focus = new URLSearchParams(query ?? '').get('focus')
   const isTab = route === '/home' || route === '/history' || route === '/settings'
+
+  // 첫 화면이 그려진 뒤 현재 탭에서 바로 열릴 수 있는 시트·다음 화면을 백그라운드에서 미리 받아 둔다.
+  useEffect(() => {
+    if (route === '/history') {
+      void EditSheet.preload()
+      void MemoThreadSheet.preload()
+      void AssetDetailSheet.preload()
+      void EntrySheet.preload()
+      return
+    }
+    if (route === '/settings') {
+      void GuideScreen.preload()
+      void FxRateSheet.preload()
+      return
+    }
+    if (route === '/home') {
+      const timer = window.setTimeout(() => {
+        void HistoryScreen.preload()
+        void EntrySheet.preload()
+        void MarkPriceSheet.preload()
+        void BulkMarkSheet.preload()
+        void MemoThreadSheet.preload()
+        void AssetDetailSheet.preload()
+        void FxRateSheet.preload()
+        void SettingsScreen.preload()
+      }, 300)
+      return () => window.clearTimeout(timer)
+    }
+  }, [route])
 
   const actions = useMemo<SheetActions>(
     () => ({
@@ -89,21 +141,25 @@ function Shell({ email }: { email?: string }) {
           }
         />
         <Page>
-          {route === '/home' && <HomeScreen onOpenChecklist={() => navigate('/checklist')} />}
-          {route === '/history' && <HistoryScreen calendar={calendar} focus={focus} onFocused={() => replace('/history')} />}
-          {route === '/settings' && <SettingsScreen email={email} onOpenGuide={() => navigate('/guide')} />}
-          {route === '/guide' && <GuideScreen />}
-          {route === '/checklist' && <ChecklistDetail />}
+          <Suspense fallback={null}>
+            {route === '/home' && <HomeScreen onOpenChecklist={() => navigate('/checklist')} />}
+            {route === '/history' && <HistoryScreen calendar={calendar} focus={focus} onFocused={() => replace('/history')} />}
+            {route === '/settings' && <SettingsScreen email={email} onOpenGuide={() => navigate('/guide')} />}
+            {route === '/guide' && <GuideScreen />}
+            {route === '/checklist' && <ChecklistDetail />}
+          </Suspense>
         </Page>
         {isTab && <TabBar current={route} onSelect={navigate} />}
 
-        {entry && <EntrySheet request={entry} onClose={() => setEntry(null)} />}
-        {edit && <EditSheet target={edit} onClose={() => setEdit(null)} />}
-        {memos && <MemoThreadSheet {...memos} onClose={() => setMemos(null)} />}
-        {asset && <AssetDetailSheet assetName={asset} onClose={() => setAsset(null)} />}
-        {markPosition && <MarkPriceSheet position={markPosition} onClose={() => setMarkId(null)} />}
-        {fxSheet && <FxRateSheet onClose={() => setFxSheet(false)} />}
-        {bulkMark && <BulkMarkSheet positions={[...snapshot.openPositions].sort((a, b) => b.positionCost - a.positionCost)} onClose={() => setBulkMark(false)} />}
+        <Suspense fallback={null}>
+          {entry && <EntrySheet request={entry} onClose={() => setEntry(null)} />}
+          {edit && <EditSheet target={edit} onClose={() => setEdit(null)} />}
+          {memos && <MemoThreadSheet {...memos} onClose={() => setMemos(null)} />}
+          {asset && <AssetDetailSheet assetName={asset} onClose={() => setAsset(null)} />}
+          {markPosition && <MarkPriceSheet position={markPosition} onClose={() => setMarkId(null)} />}
+          {fxSheet && <FxRateSheet onClose={() => setFxSheet(false)} />}
+          {bulkMark && <BulkMarkSheet positions={[...snapshot.openPositions].sort((a, b) => b.positionCost - a.positionCost)} onClose={() => setBulkMark(false)} />}
+        </Suspense>
         {pendingSell && memo && (
           // 보유 중일 때 남겨둔 생각을 매도 직전에 한 번 더 — 감정적으로 급하게 파는 걸 되돌아보게.
           <Sheet title="매도 전 확인" onClose={() => setPendingSell(null)}>

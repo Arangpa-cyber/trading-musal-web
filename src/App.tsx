@@ -7,7 +7,7 @@ import { LoginScreen } from './screens/LoginScreen'
 const Preview = import.meta.env.DEV ? lazy(() => import('./dev/Preview')) : null
 
 export default function App() {
-  const session = useSession()
+  const { session, verified, authError, retry } = useSession()
   if (Preview && new URLSearchParams(window.location.search).has('preview')) {
     return (
       <Suspense>
@@ -17,5 +17,5 @@ export default function App() {
   }
   if (session === undefined) return <main className="center"><p className="muted">불러오는 중…</p></main>
   if (session === null) return <LoginScreen />
-  return <JournalScreen key={session.user.id} session={session} />
+  return <JournalScreen key={session.user.id} session={session} verified={verified} authError={authError} onRetryAuth={retry} />
 }
